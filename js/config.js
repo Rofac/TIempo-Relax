@@ -71,6 +71,12 @@ PANTALLAS.config = async (main) => {
       <div class="campo"><label>Avisar de clientas que no vienen hace … días</label><input id="cf_ds" inputmode="numeric" value="${esc(c.dias_sin_venir)}"></div></div>
       <button class="btn pri" id="cfG2">${ico('check')} Guardar</button></div>
 
+    <div class="card"><h2>${ico('depi')} Depilación</h2><div class="form">
+      <div class="campo full"><label>Zonas (una por renglón, en el orden que querés verlas)</label><textarea id="cf_zo" style="min-height:150px">${esc(zonasConfig().join('\n'))}</textarea></div>
+      <div class="campo"><label>Avisar que le toca volver a los … días de la última sesión</label><input id="cf_di2" inputmode="numeric" value="${esc(c.depi_intervalo || 30)}"></div>
+      <div class="campo full"><label>Mensaje "te toca la próxima sesión" ({nombre}, {zonas}, {negocio})</label><textarea id="cf_md">${esc(c.msg_depi || CONFIG_INICIAL.msg_depi)}</textarea></div></div>
+      <button class="btn pri" id="cfGD">${ico('check')} Guardar</button></div>
+
     <div class="card"><h2>${ico('rutina')} Listas</h2><div class="form">
       <div class="campo"><label>Medios de pago (uno por renglón)</label><textarea id="cf_me">${esc(c.medios.join('\n'))}</textarea></div>
       <div class="campo"><label>Tipos de gasto (uno por renglón)</label><textarea id="cf_ga">${esc(c.categorias_gasto.join('\n'))}</textarea></div>
@@ -87,7 +93,7 @@ PANTALLAS.config = async (main) => {
         <div class="fila">${copias.map(x => `<button class="btn chico" data-ci="${x.k}">${dmy(x.fecha)}</button>`).join('')}</div>` : ''}</div>
 
     <div class="card"><h2>${ico('candado')} Clave del dueño</h2>
-      <p style="margin-top:0" class="muted">Si la ponés, la pide para entrar a la Caja, los Informes y la Configuración, para anular cobros y para borrar clientas. Sirve si otra persona usa el celular para dar turnos.</p>
+      <p style="margin-top:0" class="muted">Si la ponés, la pide para entrar a la Caja, los Gastos, los Informes y la Configuración, para anular cobros y para borrar clientas. Sirve si otra persona usa el celular para dar turnos.</p>
       <div class="fila"><input id="cf_pin" type="password" inputmode="numeric" placeholder="${c.pin ? 'Nueva clave (4 a 8 números)' : '4 a 8 números'}" style="max-width:240px" autocomplete="new-password">
         <button class="btn pri" id="cfPin">${c.pin ? 'Cambiar clave' : 'Poner clave'}</button>${c.pin ? `<button class="btn rojo" id="cfPinQ">Quitar clave</button>` : ''}</div></div>
 
@@ -135,6 +141,11 @@ PANTALLAS.config = async (main) => {
   $('#cfLic').onclick = async () => { const k = $('#cf_lic').value.replace(/\s/g, ''); const r = await LIC.verificar(k, DB.cfg.nombre, lic.equipo);
     if (k && !r.activa) return toast(r.mensaje, true); await DB.setCfg('licencia', k, true); await DB.anotar('Licencia cargada'); toast(r.activa ? '¡Licencia activada!' : 'Licencia borrada'); await arrancarLicencia(); re(); };
   $('#cfLetra').onclick = async e => { const b = e.target.closest('[data-lt]'); if (!b) return; await DB.setCfg('letra', b.dataset.lt, true); aplicarTema(); re(); };
+  $('#cfGD').onclick = async () => { try {
+    const zo = [...new Set($('#cf_zo').value.split('\n').map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean))];
+    const di = parseInt(val('cf_di2')); if (!(di >= 1 && di <= 365)) throw new Error('Los días tienen que ser entre 1 y 365');
+    await DB.setCfg('zonas_depi', zo.length ? zo : ZONAS_DEPI); await DB.setCfg('depi_intervalo', di); await DB.setCfg('msg_depi', $('#cf_md').value.trim() || CONFIG_INICIAL.msg_depi);
+    toast('Guardado'); re(); } catch (e) { fallo(e); } };
   $('#cfTema').onclick = async e => { const b = e.target.closest('[data-tm]'); if (!b) return; await DB.setCfg('tema', b.dataset.tm, true); aplicarTema(); re(); };
   $('#cfAct').onclick = () => modal('Registro de actividad', `<table class="t">${DB.todos('actividad').slice(-300).reverse().map(a => `<tr><td class="chico muted" style="white-space:nowrap">${dmy(a.fecha)} ${a.fecha.slice(11)}</td><td><b>${esc(a.accion)}</b><div class="chico muted">${esc(a.detalle)}</div></td></tr>`).join('') || '<tr><td class="muted">Sin actividad</td></tr>'}</table>`, '', 'ancho');
   $('#cfInst').onclick = ayudaInstalar;

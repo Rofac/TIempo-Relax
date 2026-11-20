@@ -28,6 +28,8 @@ const ICONOS = {
   hoja: '<path d="M5 19c0-8 5-14 15-15-1 10-7 15-15 15z"/><path d="M5 19l7-7"/>', pack: '<rect x="3" y="8" width="18" height="13" rx="2"/><path d="M3 12h18M12 8v13M12 8c-2-4-6-4-6-1.5S10 8 12 8zm0 0c2-4 6-4 6-1.5S14 8 12 8z"/>',
   salud: '<path d="M12 20s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.5-7 10-7 10z"/><path d="M12 9v5M9.5 11.5h5"/>', foto: '<rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-9 8"/>',
   nota: '<path d="M5 3h10l4 4v14H5z"/><path d="M9 9h6M9 13h6M9 17h3"/>',
+  luna: '<path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/>', sol: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  plata: '<path d="M12 2v20M17 6H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/>', depi: '<path d="M12 3l1.8 4.7L18.5 9l-4.7 1.8L12 15.5l-1.8-4.7L5.5 9l4.7-1.3z"/><path d="M18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z"/>',
   informe: '<path d="M5 3h10l4 4v14H5z"/><path d="M9 13v4M12 10v7M15 15v2"/>', subir2: '<path d="M8 15l4-4 4 4"/>', bajar: '<path d="M8 9l4 4 4-4"/>', usuario: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-7 8-7s8 3 8 7"/>',
 };
 const ico = n => `<svg class="i" viewBox="0 0 24 24">${ICONOS[n] || ''}</svg>`;
@@ -114,20 +116,28 @@ async function compartirTexto(titulo, texto) {
 const PANTALLAS = {};
 const MENU = [
   { id: 'inicio', t: 'Inicio', i: 'inicio' }, { id: 'agenda', t: 'Agenda', i: 'agenda' }, { id: 'clientas', t: 'Clientas', i: 'alumnos' },
-  { id: 'caja', t: 'Caja', i: 'caja' }, { id: 'informes', t: 'Informes', i: 'informe' }, { id: 'config', t: 'Configuración', i: 'config' },
+  { id: 'depilacion', t: 'Depilación', i: 'depi' }, { id: 'caja', t: 'Caja', i: 'caja' }, { id: 'gastos', t: 'Gastos', i: 'plata' },
+  { id: 'informes', t: 'Informes', i: 'informe' }, { id: 'config', t: 'Configuración', i: 'config' }, { id: '#copia', t: 'Copia de seguridad', i: 'copia' },
 ];
-const TABS = [{ id: 'inicio', t: 'Inicio', i: 'inicio' }, { id: 'agenda', t: 'Agenda', i: 'agenda' }, { id: 'clientas', t: 'Clientas', i: 'alumnos' }, { id: 'caja', t: 'Caja', i: 'caja' }, { id: 'mas', t: 'Más', i: 'mas' }];
-const PROTEGIDAS = { caja: 'la caja', config: 'la configuración', informes: 'los informes' };     // con clave del dueño (si la pusieron)
+const PROTEGIDAS = { caja: 'la caja', gastos: 'los gastos', config: 'la configuración', informes: 'los informes' };     // con clave del dueño (si la pusieron)
 let ACTUAL = 'inicio', ARGS = null, PILA = [], DESBLOQUEADO = false;
 
 function pintarMenu() {
-  $('#menu').innerHTML = MENU.map(m => `<button class="mi ${ACTUAL === m.id || (m.id === 'clientas' && ACTUAL === 'ficha') ? 'act' : ''}" data-ir="${m.id}">${ico(m.i)}<span>${m.t}</span>${DB.cfg.pin && PROTEGIDAS[m.id] && !DESBLOQUEADO ? `<span style="margin-left:auto;opacity:.6">${ico('candado')}</span>` : ''}</button>`).join('');
-  $('#tabs').innerHTML = TABS.map(m => `<button class="mi ${ACTUAL === m.id || (m.id === 'clientas' && ACTUAL === 'ficha') || (m.id === 'mas' && ['mas', 'informes', 'config'].includes(ACTUAL)) ? 'act' : ''}" data-ir="${m.id}">${ico(m.i)}<span>${m.t}</span></button>`).join('');
-  $('#navGym').textContent = (DB.cfg.nombre || '').toUpperCase();
+  const activo = id => ACTUAL === id || (id === 'clientas' && ACTUAL === 'ficha');
+  $('#menu').innerHTML = MENU.map(m => `<button class="mi ${activo(m.id) ? 'act' : ''}" ${m.id[0] === '#' ? `data-accion="${m.id.slice(1)}"` : `data-ir="${m.id}"`}>${ico(m.i)}<span>${m.t}</span>${DB.cfg.pin && PROTEGIDAS[m.id] && !DESBLOQUEADO ? `<span class="cand">${ico('candado')}</span>` : ''}</button>`).join('');
+  $('#navGym').textContent = DB.cfg.nombre || '';
   $('#navLogo').src = DB.cfg.logo || 'img/logo.png';
+  const osc = document.documentElement.dataset.theme === 'dark';
+  $('#navTema').innerHTML = ico(osc ? 'sol' : 'luna'); $('#navTema').title = osc ? 'Modo claro' : 'Modo oscuro';
 }
+/* menú lateral en el celular: se abre con ☰ y se cierra tocando afuera, eligiendo algo o con "atrás" del celular */
+const menuAbierto = () => document.body.classList.contains('menu-abierto');
+function abrirMenu() { if (menuAbierto()) return; document.body.classList.add('menu-abierto'); try { history.pushState({ menu: 1 }, ''); } catch (e) { /* */ } }
+function cerrarMenu() { if (!menuAbierto()) return; document.body.classList.remove('menu-abierto'); try { if (history.state && history.state.menu) history.back(); } catch (e) { /* */ } }
+window.addEventListener('popstate', () => document.body.classList.remove('menu-abierto'));
 async function ir(id, args = null, apilar = false) {
   if (PROTEGIDAS[id] && DB.cfg.pin && !DESBLOQUEADO) { if (!await pedirPin(PROTEGIDAS[id])) return; }
+  cerrarMenu();
   if (apilar && ACTUAL !== id) PILA.push([ACTUAL, ARGS]); else if (!apilar) PILA = [];
   ACTUAL = id; ARGS = args;
   $('#btnAtras').hidden = !PILA.length;
@@ -178,4 +188,6 @@ document.addEventListener('click', e => {
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-ir]');
   if (b && !b.closest('.modal')) ir(b.dataset.ir);
+  const a = e.target.closest('#menu [data-accion]');
+  if (a) { cerrarMenu(); if (a.dataset.accion === 'copia') hacerCopia(); }
 });

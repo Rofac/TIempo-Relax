@@ -21,6 +21,7 @@ PANTALLAS.inicio = async (main) => {
   const cumples = cumpleProximos();
   const dormidas = clientas.filter(c => c.ultima_visita && diasEntre(c.ultima_visita, h) >= (+DB.cfg.dias_sin_venir || 60)
     && !DB.donde('turnos', t => t.clienta_id === c.id && t.fecha >= h && turnoVivo(t)).length).sort((a, b) => a.ultima_visita.localeCompare(b.ultima_visita));
+  const tocaDepi = clientas.map(c => { const d = depiClienta(c.id); return d.ultima ? { c, d, e: estadoDepi(c.id, d) } : null; }).filter(x => x && x.e.toca).sort((a, b) => b.e.dias - a.e.dias);
   const ocultarPlata = DB.cfg.pin && !DESBLOQUEADO;
   const diasCopia = DB.cfg.ultima_copia ? diasEntre(DB.cfg.ultima_copia.slice(0, 10), h) : null;
   const avisarCopia = clientas.length && (diasCopia === null || diasCopia >= (+DB.cfg.aviso_copia_dias || 7));
@@ -49,6 +50,10 @@ PANTALLAS.inicio = async (main) => {
           return `<div class="it" data-t="${t.id}"><div class="av" style="font-size:12.5px">${t.hora}</div><div class="tx"><b>${esc(c ? c.nombre : '')}</b><small>${esc(t.servicio)}${t.recordado ? ' · ✓ recordado' : ''}</small></div>
             ${c && c.telefono ? `<button class="ib" data-rec="${t.id}" title="Mandar recordatorio" style="${t.recordado ? 'opacity:.45' : 'color:var(--ok)'}">${ico('wa')}</button>` : ''}</div>`; }).join('') || vacio('agenda', 'Mañana no tenés turnos.')}</div></div>
     </div><div>
+      ${tocaDepi.length ? `<div class="card" style="padding:6px 14px"><h2 style="margin:10px 0 4px">${ico('depi')} Les toca depilación<span class="sp"></span><button class="btn chico" data-ir="depilacion">Ver todas</button></h2><div class="lista">
+        ${tocaDepi.slice(0, 6).map(x => `<div class="it" data-dcli="${x.c.id}"><div class="av">${esc(iniciales(x.c.nombre))}</div><div class="tx"><b>${esc(x.c.nombre)}</b>
+          <small>${esc(textoZonas(x.d, 3))} · ${haceDias(x.e.dias)}</small></div>${x.c.telefono ? `<button class="ib" data-dep="${x.c.id}" title="Avisarle">${ico('wa')}</button>` : ''}</div>`).join('')}
+        ${tocaDepi.length > 6 ? `<p class="muted chico">y ${tocaDepi.length - 6} más</p>` : ''}</div></div>` : ''}
       ${packsAviso.length ? `<div class="card" style="padding:6px 14px"><h2 style="margin:10px 0 4px">${ico('pack')} Packs por terminar</h2><div class="lista">${packsAviso.slice(0, 10).map(x => `<div class="it" data-cli="${x.c.id}"><div class="av">${esc(iniciales(x.c.nombre))}</div>
         <div class="tx"><b>${esc(x.c.nombre)}</b><small>${esc(x.p.nombre)} · ${x.e.quedan === 1 ? 'queda 1 sesión' : `quedan ${x.e.quedan}`}${x.p.vence ? ' · vence ' + dmy(x.p.vence) : ''}</small></div></div>`).join('')}</div></div>` : ''}
       ${cumples.length ? `<div class="card" style="padding:6px 14px"><h2 style="margin:10px 0 4px">🎂 Cumpleaños</h2><div class="lista">${cumples.map(c => `<div class="it" data-cli="${c.id}"><div class="av">${esc(iniciales(c.nombre))}</div>
@@ -62,7 +67,9 @@ PANTALLAS.inicio = async (main) => {
   if ($('#inGuiaNo')) $('#inGuiaNo').onclick = async () => { await DB.setCfg('guia_oculta', ahora(), true); recargar(); };
   $('#kDeben').onclick = () => { FILTRO_CLI = 'deben'; ir('clientas'); };
   main.onclick = async e => {
-    const b = e.target.closest('[data-cli],[data-t],[data-rec],[data-cum],[data-vol]'); if (!b) return;
+    const b = e.target.closest('[data-cli],[data-t],[data-rec],[data-cum],[data-vol],[data-dep],[data-dcli]'); if (!b) return;
+    if (b.dataset.dep) { const c = DB.get('clientas', b.dataset.dep); DB.anotar('Aviso de depilación por WhatsApp', c.nombre); return abrirWa(c.telefono, msgDepi(c)); }
+    if (b.dataset.dcli) { TAB_FICHA = 'depi'; return ir('ficha', { id: +b.dataset.dcli }, true); }
     if (b.dataset.rec) { e.stopPropagation(); await recordar(DB.get('turnos', b.dataset.rec)); return recargar(); }
     if (b.dataset.cum) { const c = DB.get('clientas', b.dataset.cum); return abrirWa(c.telefono, msgClienta(DB.cfg.msg_cumple, c)); }
     if (b.dataset.vol) { const c = DB.get('clientas', b.dataset.vol); return abrirWa(c.telefono, msgClienta(DB.cfg.msg_volver, c)); }

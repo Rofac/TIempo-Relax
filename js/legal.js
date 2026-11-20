@@ -1,7 +1,7 @@
 /* Términos de licencia y aviso de privacidad (los mismos para todos los programas RoFac). */
 'use strict';
 
-const LEGAL_VERSION = '2026-11-09';
+const LEGAL_VERSION = '2026-11-20';
 const TERMINOS = [
   ['Licencia, no venta', 'El Cliente recibe una licencia de uso del programa, no exclusiva e intransferible, para el negocio indicado y para el equipo (computadora, tablet o celular) cuyo código figura en la licencia. El programa sigue siendo del Proveedor (RoFac).'],
   ['Prueba gratis', 'El programa se puede usar gratis 30 días para conocerlo. Terminada la prueba sin licencia, queda en modo sólo lectura: se pueden ver los datos y hacer copias, pero no cargar nada nuevo.'],
@@ -21,7 +21,7 @@ const TERMINOS = [
 ];
 const PRIVACIDAD = [
   'Los datos que se cargan en este programa quedan guardados en este equipo y son del negocio que lo usa. RoFac no los recibe, no los ve y no los vende.',
-  'Qué se guarda: lo que el negocio carga (nombre, dirección, teléfono, entregas, pagos y envases de cada cliente). El programa no pide más datos de los necesarios.',
+  'Qué se guarda: lo que el negocio carga de cada clienta (nombre, teléfono, cumpleaños, turnos, cobros y pagos, ficha de salud, tratamientos y zonas de cada sesión, y fotos). El programa no pide más datos de los necesarios.',
   'Dónde: sólo en este equipo. No hay cuentas en internet, publicidad, cookies de seguimiento ni servicios de terceros que miren lo que se hace.',
   'Cuándo sale información: sólo cuando el usuario lo elige, por ejemplo al mandar un recordatorio o un comprobante por WhatsApp o guardar una copia en Google Drive.',
   'Responsable de los datos: el negocio. Las personas cargadas pueden pedirle ver, corregir o borrar sus datos, y el negocio lo hace desde el programa (Modificar, o Borrar definitivamente).',

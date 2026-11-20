@@ -6,6 +6,20 @@ Una app que se abre en Chrome del celular y queda instalada con el logo de Tiemp
 Funciona SIN INTERNET. Los datos quedan guardados en el celular (no en internet). No necesita computadora.
 
 QUÉ TIENE
+- Menú lateral (como Agenda Docente y Pagos): en el celular se abre con ☰ arriba a la izquierda; se cierra tocando
+  afuera, eligiendo algo o con "atrás". La luna del menú pasa a modo oscuro.
+- Depilación: al cobrar una depilación se tocan las ZONAS trabajadas (axilas, piernas, cavado…) y, si quiere, los
+  parámetros de cada zona. La app lleva la cuenta de cuántas sesiones va cada zona (1ª, 2ª, 3ª…), como la agenda de papel.
+  Por defecto marca las zonas de la última vez (se cambian tocándolas). También "Anotar sesión" sin cobrar.
+  Ficha de la clienta > pestaña Depilación: zona por zona con cantidad y última fecha; tocando una zona, sesión por sesión.
+  "Sesiones que hizo antes": para cargar lo que ya tenía en la agenda de papel y que la cuenta siga desde ahí.
+  "Terminó el tratamiento": deja de avisar. Pantalla Depilación: a quién le toca volver (pasaron 30 días, se cambia en
+  Configuración > Depilación) con botón de WhatsApp, en tratamiento y terminaron. En Inicio: "Les toca depilación".
+  Las zonas se editan en Configuración > Depilación.
+- Gastos: mes por mes (flechas), total, comparación con el mes anterior, promedio, por tipo de gasto (tocando uno filtra),
+  gráfico de los últimos 6 meses, modificar o borrar tocando el gasto, "Repetir del mes anterior" para los fijos
+  (alquiler, luz). Son los mismos gastos de la Caja (cargar en cualquiera de los dos lados es lo mismo). Pide la clave del
+  dueño si hay clave.
 - Agenda: día por día con los horarios libres, tira de la semana, turno nuevo tocando un horario libre.
   Avisa si un turno se superpone con otro. Estados: reservado, confirmó, atendida, no vino, canceló.
 - Recordatorios por WhatsApp: en Inicio aparecen los turnos de mañana con el botón para recordar.
@@ -24,7 +38,7 @@ QUÉ TIENE
   últimos 12 meses, gastos.
 - Inicio: turnos de hoy, recordatorios de mañana, packs por terminar, cumpleaños de la semana (saludo
   por WhatsApp), quién debe, clientas que hace mucho no vienen.
-- Clave de la dueña (opcional) para Caja, Informes, Configuración, anular cobros y borrar clientas.
+- Clave de la dueña (opcional) para Caja, Gastos, Informes, Configuración, anular cobros y borrar clientas.
 - Borrar definitivamente una clienta (pide escribir BORRAR; no deja si debe o tiene saldo a favor).
 - Copia de seguridad a Google Drive o WhatsApp + una copia automática por día adentro del celular (últimas 5).
 - El logo se puede cambiar en Configuración > Datos del negocio (así sirve para otros estudios).
@@ -53,7 +67,8 @@ LICENCIA
   O por línea de comandos: python generar_licencia_apps.py "Tiempo Relax" 31/12/2027 XXXX-XXXX-XXXX EST
 - Olvido de la clave de la dueña: manda el código EST-XXXX-XXXX y se usa la opción 9.
 
-ACTUALIZAR: subir los archivos nuevos al mismo repositorio. El celular se actualiza solo al abrirla con
+ACTUALIZAR: subir los archivos nuevos al mismo repositorio (en esta versión: index.html, sw.js, LEEME.txt, css/app.css
+y la carpeta js entera, que tiene dos archivos nuevos: depilacion.js y gastos.js). El celular se actualiza solo al abrirla con
 internet (a veces hay que cerrarla y abrirla dos veces). Los datos NO se tocan.
 
 MUY IMPORTANTE PARA LA CLIENTA

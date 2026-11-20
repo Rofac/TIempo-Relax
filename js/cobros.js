@@ -72,7 +72,7 @@ function cobrarAtencion(cid, luego, turno) {
     <div class="seg" id="caModo" style="margin-bottom:10px"><button data-md="paga" class="act">Paga ahora</button><button data-md="debe">Queda debiendo</button>${debe ? '<button data-md="todo">Paga + lo que debía</button>' : ''}</div>
     <div id="caP"></div><div class="resumen-pago" id="caR"></div>
     <details style="margin-top:12px" ${turno ? 'open' : ''}><summary style="font-weight:800;cursor:pointer">${ico('nota')} Notas de la sesión (quedan en su ficha)</summary>
-      <div class="form" style="margin-top:8px"><div class="campo"><label>Zona</label><input id="caZ" placeholder="Ej. piernas completas, axilas, espalda"></div>
+      <div class="form" style="margin-top:8px"><div class="campo full" id="caZW" hidden></div><div class="campo" id="caZC"><label>Zona</label><input id="caZ" placeholder="Ej. piernas completas, axilas, espalda"></div>
       <div class="campo"><label>Parámetros / productos</label><input id="caPa" placeholder="Ej. 18 J, 3 pasadas · aceite de almendras"></div>
       <div class="campo full"><label>Observaciones</label><textarea id="caO" placeholder="Cómo respondió, qué hacer la próxima"></textarea></div></div></details>`,
     `<button class="btn" data-cerrar>Cancelar</button><button class="btn acento" id="caOk">${ico('check')} Cobrar</button>`, 'ancho');
@@ -105,7 +105,18 @@ function cobrarAtencion(cid, luego, turno) {
     zp.fijar(modo === 'debe' ? 0 : modo === 'todo' ? r2(t + Math.max(0, sal)) : Math.max(0, r2(t + Math.min(0, sal))));
     $('#caP', m).hidden = modo === 'debe'; resumen();
   };
-  const todo = () => { pintarL(); aplicarModo(); };
+  /* depilación: si en el cobro hay un servicio de depilación aparecen las zonas (de entrada, las de la última vez) */
+  const zw = zonasWidget($('#caZW', m), c.id); let zPuestas = false;
+  const hayDepi = () => lineas.some(l => l.servicio_id && l.tipo !== 'PACK' && servEsDepi(l.servicio_id));
+  const verZonas = () => {
+    const dp = hayDepi(); $('#caZW', m).hidden = !dp; $('#caZC', m).hidden = dp;
+    if (dp && !zPuestas) { zPuestas = true; $('details', m).open = true;
+      const d = depiClienta(c.id), ult = d.ses[d.ses.length - 1];
+      if (ult && zw.vacio()) { zw.poner(zonasSesion(ult)); $('#caZW', m).insertAdjacentHTML('beforebegin', '<p class="chico warn" id="caZAv" style="grid-column:1/-1;margin:0 0 6px;font-weight:700">Marqué las zonas de la última vez: cambialas si hoy fue distinto.</p>'); }
+    }
+    if (!dp && $('#caZAv', m)) $('#caZAv', m).remove();
+  };
+  const todo = () => { pintarL(); aplicarModo(); verZonas(); };
   $('#caModo', m).onclick = e => { const b = e.target.closest('[data-md]'); if (!b) return; modo = b.dataset.md; $$('#caModo button', m).forEach(x => x.classList.toggle('act', x === b)); aplicarModo(); };
   $('#caAdd', m).onchange = e => {
     const v = e.target.value; e.target.value = ''; if (!v) return;
@@ -146,7 +157,7 @@ function cobrarAtencion(cid, luego, turno) {
         : l.tipo === 'SESION_PACK' ? { tipo: 'SESION_PACK', pack_id: l.pack_id, pack_ref: l.pack_ref, servicio_id: l.servicio_id, cant: 1 }
         : l.tipo === 'SERVICIO' ? { tipo: 'SERVICIO', servicio_id: l.servicio_id, precio: l.precio, cant: 1 } : { tipo: 'OTRO', nombre: l.nombre, precio: l.precio, cant: 1 });
       const v = await registrarVenta({ clienta_id: c.id, turno_id: turno ? turno.id : null, items, descuento: $('#caD', m).value, pagos: modo === 'debe' ? [] : zp.pagos(), fecha: val('caF', m),
-        sesion: { zona: val('caZ', m), detalle: val('caPa', m), nota: $('#caO', m).value.trim() } });
+        sesion: Object.assign({ zona: hayDepi() ? '' : val('caZ', m), detalle: val('caPa', m), nota: $('#caO', m).value.trim() }, hayDepi() ? zw.get() : {}) });
       m.cerrar(); toast('Cobro guardado'); luego && luego(); verVenta(v.id, luego, true);
     } catch (er) { btn.disabled = false; fallo(er); }
   };

@@ -55,13 +55,14 @@ PANTALLAS.caja = async (main) => {
   if ($('#cjD')) { $('#cjD').onchange = e => { CAJA_D = e.target.value; re(); }; $('#cjH').onchange = e => { CAJA_H = e.target.value; re(); }; }
   $('#cjCob').onclick = () => cobrarAtencion(null, re);
   $('#cjPag').onclick = () => cobrarUI(null, re);
-  $('#cjIng').onclick = () => cargarMovimiento('INGRESO', re); $('#cjGas').onclick = () => cargarMovimiento('GASTO', re); $('#cjRet').onclick = () => cargarMovimiento('RETIRO', re);
+  $('#cjIng').onclick = () => cargarMovimiento('INGRESO', re); $('#cjGas').onclick = () => editarGasto(null, re); $('#cjRet').onclick = () => cargarMovimiento('RETIRO', re);
   $('#cjPr').onclick = () => imprimirCaja(r, nom);
   main.onclick = async e => {
     const b = e.target.closest('[data-ve],[data-vx],[data-mv]'); if (!b) return;
     if (b.dataset.ve) return verVenta(+b.dataset.ve, re);
     if (b.dataset.vx) return verCobranza(+b.dataset.vx, re);
     const x = DB.get('movimientos', b.dataset.mv);
+    if (x.tipo === 'GASTO') return editarGasto(x, re);
     if (await confirmar(`¿Borrar este movimiento de ${money2(x.monto)}?`, 'Borrar', true)) { try { DB.verificarEscritura(); x.estado = 'ANULADO'; await DB.guardar('movimientos', x); await DB.anotar('Movimiento borrado', `${x.concepto} ${money2(x.monto)}`); re(); } catch (er) { fallo(er); } }
   };
 };

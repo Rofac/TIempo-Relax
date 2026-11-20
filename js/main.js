@@ -7,6 +7,7 @@ function aplicarTema() {
   const t = DB.cfg.tema || 'light';
   if (t !== 'auto') document.documentElement.dataset.theme = t;
   else document.documentElement.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  try { if ($('#menu').children.length) pintarMenu(); } catch (e) { /* */ }
 }
 async function arrancarLicencia() {
   const lic = await LIC.estado();
@@ -41,6 +42,13 @@ function instalarApp() {
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     $('#btnCobrar').onclick = () => editarTurno({ fecha: ACTUAL === 'agenda' && FECHA_AG ? FECHA_AG : hoy() }, recargar);
     $('#btnInstalar').onclick = instalarApp;
+    $('#btnMenu').onclick = abrirMenu;
+    $('#velo').onclick = cerrarMenu;
+    $('#navTema').onclick = async () => {
+      const osc = document.documentElement.dataset.theme === 'dark';
+      await DB.setCfg('tema', osc ? 'light' : 'dark', true); aplicarTema(); pintarMenu();
+      if (ACTUAL === 'config') recargar();
+    };
     $('#btnAtras').onclick = () => { const [id, args] = PILA.pop() || ['inicio', null]; ACTUAL = null; ir(id, args, false).then(() => { $('#btnAtras').hidden = !PILA.length; }); };
     await ir('inicio');
     pedirAceptarTerminos();

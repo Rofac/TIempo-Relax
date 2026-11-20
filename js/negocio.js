@@ -182,7 +182,7 @@ async function registrarVenta({ clienta_id, turno_id, items, descuento, pagos, f
   await moverSaldo(c, total - pagado);
   c.ultima_visita = f.slice(0, 10); await DB.guardar('clientas', c);
   if (t) { t.estado_antes = t.estado; t.estado = 'ATENDIDO'; t.venta_id = v.id; await DB.guardar('turnos', t); }
-  if (sesion && (sesion.zona || sesion.detalle || sesion.nota)) await guardarSesion({ clienta_id: c.id, fecha: f.slice(0, 10), turno_id: t ? t.id : null, venta_id: v.id,
+  if (sesion && (sesion.zona || sesion.detalle || sesion.nota || (sesion.zonas || []).length)) await guardarSesion({ clienta_id: c.id, fecha: f.slice(0, 10), turno_id: t ? t.id : null, venta_id: v.id,
     servicio: lineas.filter(l => l.tipo !== 'PACK' && l.tipo !== 'OTRO').map(l => l.nombre).join(', '), ...sesion });
   await DB.anotar('Cobro', `${c.nombre} · ${lineas.map(l => l.nombre).join(', ')} · ${money2(total)}${total - pagado > 0.009 ? ' · queda debiendo ' + money2(total - pagado) : ''}`);
   return v;
@@ -234,7 +234,13 @@ async function guardarSesion(d) {
   const s = d.id ? DB.get('sesiones', d.id) : {};
   Object.assign(s, { clienta_id: d.clienta_id, fecha: d.fecha || hoy(), turno_id: d.turno_id ?? s.turno_id ?? null, venta_id: d.venta_id ?? s.venta_id ?? null,
     servicio: (d.servicio || '').trim(), zona: (d.zona || '').trim(), detalle: (d.detalle || '').trim(), nota: (d.nota || '').trim() });
-  if (!s.servicio && !s.zona && !s.detalle && !s.nota) throw new Error('Escribí algo de la sesión');
+  if (Array.isArray(d.zonas)) {          // depilación: zonas trabajadas y parámetros de cada una
+    s.zonas = [...new Set(d.zonas.map(z => String(z).replace(/\s+/g, ' ').trim()).filter(Boolean))];
+    s.zparam = {}; for (const z of s.zonas) if (d.zparam && String(d.zparam[z] || '').trim()) s.zparam[z] = String(d.zparam[z]).trim();
+    if (!s.zonas.length && !esDepi(s.servicio)) { delete s.zonas; delete s.zparam; }
+  }
+  if (Array.isArray(s.zonas) && s.zonas.length && s.fecha > hoy()) throw new Error('La fecha de la sesión no puede ser futura');
+  if (!s.servicio && !s.zona && !s.detalle && !s.nota && !(s.zonas || []).length) throw new Error('Escribí algo de la sesión');
   return DB.guardar('sesiones', s);
 }
 async function guardarFoto(clienta_id, img, tipo, nota) {
