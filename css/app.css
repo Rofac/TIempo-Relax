@@ -366,3 +366,17 @@ a.btn { text-decoration:none; }
 .cat-g:last-child { border-bottom:0; }
 .cat-g.act { background:var(--card2); margin:0 -8px; padding:8px; border-radius:10px; }
 .cat-g .barra { margin-top:5px; }
+
+/* ---------- anotaciones del calendario ---------- */
+.notas-dia { display:flex; flex-direction:column; gap:6px; margin-bottom:10px; }
+.nota-ag { display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:12px; background:var(--warn-bg); border:1px solid var(--borde); border-left:5px solid var(--acento); cursor:pointer; }
+.nota-ag svg { color:var(--acento); }
+.nota-ag .tx { flex:1; min-width:0; } .nota-ag b { display:block; font-size:14.5px; font-weight:700; overflow-wrap:anywhere; } .nota-ag small { display:block; font-size:12px; color:var(--txt2); }
+.nota-ag .hh { font-weight:900; font-variant-numeric:tabular-nums; }
+.nota-ag.cierra { background:var(--mal-bg); border-left-color:var(--mal); } .nota-ag.cierra svg { color:var(--mal); }
+.mes-nota { font-size:10.5px; line-height:1.25; padding:1px 3px; border-radius:4px; margin-bottom:2px; background:var(--warn-bg); color:var(--warn); font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.mes-nota.cierra { background:var(--mal-bg); color:var(--mal); }
+.mes-fer { font-size:9.5px; line-height:1.2; color:var(--mal); font-weight:800; margin-bottom:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.dias-strip button.con-nota small::after { content:' ✎'; color:var(--acento); }
+@media (max-width: 560px) { .mes-nota { font-size:9px; padding:0 2px; } .mes-fer { font-size:8.5px; } }
+.fer-m { display:none !important; }

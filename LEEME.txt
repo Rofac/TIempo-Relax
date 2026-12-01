@@ -16,6 +16,10 @@ QUÉ TIENE
   "Terminó el tratamiento": deja de avisar. Pantalla Depilación: a quién le toca volver (pasaron 30 días, se cambia en
   Configuración > Depilación) con botón de WhatsApp, en tratamiento y terminaron. En Inicio: "Les toca depilación".
   Las zonas se editan en Configuración > Depilación.
+- Agenda con feriados nacionales (en rojo, con el nombre) y ANOTACIONES de cualquier cosa: botón "Anotar" en el día,
+  con hora si quiere, que se pueden repetir (todas las semanas, todos los meses, todos los años) y "Ese día no atiendo"
+  para vacaciones o días libres (el día queda cerrado y avisa si dan un turno ahí). Se ven en día, semana, mes e Inicio.
+  Las que se repiten se pueden borrar sólo un día o todas.
 - Gastos: mes por mes (flechas), total, comparación con el mes anterior, promedio, por tipo de gasto (tocando uno filtra),
   gráfico de los últimos 6 meses, modificar o borrar tocando el gasto, "Repetir del mes anterior" para los fijos
   (alquiler, luz). Son los mismos gastos de la Caja (cargar en cualquiera de los dos lados es lo mismo). Pide la clave del
@@ -68,7 +72,7 @@ LICENCIA
 - Olvido de la clave de la dueña: manda el código EST-XXXX-XXXX y se usa la opción 9.
 
 ACTUALIZAR: subir los archivos nuevos al mismo repositorio (en esta versión: index.html, sw.js, LEEME.txt, css/app.css
-y la carpeta js entera, que tiene dos archivos nuevos: depilacion.js y gastos.js). El celular se actualiza solo al abrirla con
+y la carpeta js entera, que tiene archivos nuevos: depilacion.js, gastos.js y notas.js). El celular se actualiza solo al abrirla con
 internet (a veces hay que cerrarla y abrirla dos veces). Los datos NO se tocan.
 
 MUY IMPORTANTE PARA LA CLIENTA

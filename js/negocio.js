@@ -228,6 +228,23 @@ async function anularCobranza(id, motivo) {
 }
 
 /* ---------------------------------------------------------------- sesiones (lo que se hizo) y fotos */
+/* Estética (todo lo que no es depilación): número de sesión por ZONA (Celulitis lleva 4, Abdomen lleva 2).
+   Si la sesión no tiene zona, se cuenta por tratamiento. Las sesiones viejas sin número se numeran por orden de fecha. */
+const esSesionEstetica = s => !zonasSesion(s).length && !esDepi(s.servicio);
+const claveEstetica = s => normal(s.zona || s.servicio || '');
+function numerosEstetica(cid) {
+  const ult = {}, out = {};
+  DB.donde('sesiones', s => s.clienta_id === cid && esSesionEstetica(s) && claveEstetica(s))
+    .sort((a, b) => a.fecha.localeCompare(b.fecha) || a.id - b.id)
+    .forEach(s => { const k = claveEstetica(s), n = +s.nro > 0 ? +s.nro : (ult[k] || 0) + 1; out[s.id] = n; ult[k] = Math.max(ult[k] || 0, n); });
+  return out;
+}
+function siguienteNroEstetica(cid, zona, servicio, sinId) {
+  const k = normal(zona || servicio || ''); if (!k) return '';
+  const nums = numerosEstetica(cid); let max = 0;
+  for (const s of DB.donde('sesiones', s => s.clienta_id === cid && s.id !== sinId && esSesionEstetica(s) && claveEstetica(s) === k)) max = Math.max(max, nums[s.id] || 0);
+  return max + 1;
+}
 async function guardarSesion(d) {
   DB.verificarEscritura();
   if (!DB.get('clientas', d.clienta_id)) throw new Error('Elegí la clienta');
@@ -239,6 +256,11 @@ async function guardarSesion(d) {
     s.zparam = {}; for (const z of s.zonas) if (d.zparam && String(d.zparam[z] || '').trim()) s.zparam[z] = String(d.zparam[z]).trim();
     if (!s.zonas.length && !esDepi(s.servicio)) { delete s.zonas; delete s.zparam; }
   }
+  if (esSesionEstetica(s) && claveEstetica(s)) {          // número de sesión (estética)
+    const n = parseInt(d.nro, 10);
+    if (n > 0) s.nro = n;
+    else if (!s.id || !(+s.nro > 0)) s.nro = siguienteNroEstetica(s.clienta_id, s.zona, s.servicio, s.id);
+  } else delete s.nro;
   if (Array.isArray(s.zonas) && s.zonas.length && s.fecha > hoy()) throw new Error('La fecha de la sesión no puede ser futura');
   if (!s.servicio && !s.zona && !s.detalle && !s.nota && !(s.zonas || []).length) throw new Error('Escribí algo de la sesión');
   return DB.guardar('sesiones', s);

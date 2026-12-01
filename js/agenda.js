@@ -48,7 +48,7 @@ PANTALLAS.agenda = async (main) => {
   titulo('Agenda');
   if (VISTA_AG === 'semana') return agendaSemana(main);
   if (VISTA_AG === 'mes') return agendaMes(main);
-  const f = FECHA_AG || hoy(), hz = horario(), abierto = hz.dias.includes(diaSemana(f));
+  const f = FECHA_AG || hoy(), hz = horario(), cierre = cierreDel(f), notas = notasDel(f), abierto = hz.dias.includes(diaSemana(f)) && !cierre;
   const lun = lunesDe(f), semana = [...Array(14)].map((_, i) => sumarDias(lun, i - 0));
   const lista = turnosDel(f), vivos = lista.filter(turnoVivo);
   const paso = Math.max(10, +hz.intervalo || 30);
@@ -71,13 +71,14 @@ PANTALLAS.agenda = async (main) => {
       <div class="sp" style="text-align:center"><b style="font-size:17px">${f === hoy() ? 'Hoy, ' : ''}${fechaLarga(f)}</b></div>
       <button class="ib" id="agSig" title="Semana siguiente">${ico('flecha')}</button></div>
     <div class="dias-strip" id="agDias">${semana.map(d => { const n = DB.donde('turnos', t => t.fecha === d && turnoVivo(t)).length;
-      return `<button data-d="${d}" class="${d === f ? 'act' : ''} ${d === hoy() ? 'hoy' : ''} ${hz.dias.includes(diaSemana(d)) && !feriado(d) ? '' : 'cerrado'}" ${feriado(d) ? `title="${esc(feriado(d))}"` : ''}><small>${DIAS_C[diaSemana(d)]}</small><b>${+d.slice(8)}</b><i>${'•'.repeat(Math.min(n, 5))}</i></button>`; }).join('')}</div>
-    <div class="fila" style="margin-bottom:12px"><span class="sp chico muted">${vivos.length ? `${vivos.length} turno${vivos.length === 1 ? '' : 's'} · ${vivos.filter(t => t.estado === 'ATENDIDO').length} atendida${vivos.filter(t => t.estado === 'ATENDIDO').length === 1 ? '' : 's'}` : abierto ? 'Sin turnos' : 'Día cerrado'}
+      return `<button data-d="${d}" class="${d === f ? 'act' : ''} ${d === hoy() ? 'hoy' : ''} ${atiende(d) ? '' : 'cerrado'} ${notasDel(d).length ? 'con-nota' : ''}" ${feriado(d) ? `title="${esc(feriado(d))}"` : ''}><small>${DIAS_C[diaSemana(d)]}</small><b>${+d.slice(8)}</b><i>${'•'.repeat(Math.min(n, 5))}</i></button>`; }).join('')}</div>
+    <div class="fila" style="margin-bottom:12px"><span class="sp chico muted">${vivos.length ? `${vivos.length} turno${vivos.length === 1 ? '' : 's'} · ${vivos.filter(t => t.estado === 'ATENDIDO').length} atendida${vivos.filter(t => t.estado === 'ATENDIDO').length === 1 ? '' : 's'}` : abierto ? 'Sin turnos' : cierre ? 'No atendés' : 'Día cerrado'}
       ${cobrado.entra && !(DB.cfg.pin && !DESBLOQUEADO) ? ' · cobrado ' + money(cobrado.entra) : ''}</span>
       ${f !== hoy() ? '<button class="btn chico" id="agHoy">Hoy</button>' : ''}<input type="date" id="agF" value="${f}" style="width:auto;min-height:36px;padding:5px 8px">
-      <button class="btn chico acento" id="agN">${ico('plus')} Turno</button></div>
+      <button class="btn chico" id="agNo" title="Anotar algo en este día">${ico('nota')} Anotar</button><button class="btn chico acento" id="agN">${ico('plus')} Turno</button></div>
     ${fer ? `<div class="estado-cuota warn" style="margin-bottom:10px;padding:10px"><div class="tx"><b style="font-size:15px">🇦🇷 Feriado: ${esc(fer)}</b></div></div>` : ''}
-    <div class="card agenda">${filas.join('') || vacio('agenda', abierto ? 'Sin turnos' : 'Este día no atendés (se cambia en Configuración > Horario). Igual podés dar un turno con "+ Turno".')}</div>`;
+    ${notas.length ? `<div class="notas-dia">${notas.map(n => notaHtml(n, f)).join('')}</div>` : ''}
+    <div class="card agenda">${filas.join('') || vacio('agenda', abierto ? 'Sin turnos' : cierre ? `Marcaste que este día no atendés (${esc(cierre.texto)}). Igual podés dar un turno con "+ Turno".` : 'Este día no atendés (se cambia en Configuración > Horario). Igual podés dar un turno con "+ Turno".')}</div>`;
   const re = () => PANTALLAS.agenda(main);
   enlazarVistas(main);
   $('#agAnt').onclick = () => { FECHA_AG = sumarDias(f, -7); re(); };
@@ -86,7 +87,9 @@ PANTALLAS.agenda = async (main) => {
   $('#agF').onchange = e => { if (e.target.value) { FECHA_AG = e.target.value; re(); } };
   $('#agDias').onclick = e => { const b = e.target.closest('[data-d]'); if (b) { FECHA_AG = b.dataset.d; re(); } };
   $('#agN').onclick = () => editarTurno({ fecha: f }, re);
+  $('#agNo').onclick = () => editarNota(null, re, f);
   main.onclick = e => {
+    const no = e.target.closest('[data-nota]'); if (no) return editarNota(DB.get('notas', no.dataset.nota), re, no.dataset.nd);
     const t = e.target.closest('[data-t]'); if (t) return verTurno(+t.dataset.t, re);
     const l = e.target.closest('[data-libre]'); if (l) return editarTurno({ fecha: f, hora: l.dataset.libre }, re);
   };
@@ -122,6 +125,7 @@ function editarTurno(t, luego) {
     const d = { id: t.id, fecha: val('et_f', m), hora: val('et_h', m), duracion: parseInt(val('et_d', m)) || 0, estado: t.estado || 'RESERVADO' };
     const ch = d.hora ? choques(d) : [];
     $('#etChoque', m).innerHTML = ch.length ? `${ico('alerta')} Se superpone con ${ch.map(x => `${esc(nomClienta(x.clienta_id))} (${x.hora}–${finTurno(x)})`).join(', ')}` :
+      d.fecha && cierreDel(d.fecha) ? `${ico('alerta')} Ese día marcaste que no atendés (${esc(cierreDel(d.fecha).texto)})` :
       d.fecha && feriado(d.fecha) ? `${ico('alerta')} Ese día es feriado (${esc(feriado(d.fecha))})` :
       d.fecha && !horario().dias.includes(diaSemana(d.fecha)) ? `${ico('alerta')} Ese día no atendés normalmente` : '';
     const pk = packParaServicio(c.id, +val('et_s', m));
@@ -206,10 +210,11 @@ function agendaSemana(main) {
       <div class="sp" style="text-align:center"><b style="font-size:17px">Semana del ${+lun.slice(8)} de ${MESES[+lun.slice(5, 7) - 1]}</b><div class="chico muted">${tot} turno${tot === 1 ? '' : 's'}</div></div>
       <button class="ib" id="agSig">${ico('flecha')}</button></div>
     ${!dias.includes(hoy()) ? '<div style="text-align:center;margin-bottom:10px"><button class="btn chico" id="agHoy">Ir a esta semana</button></div>' : ''}
-    ${dias.map(d => { const l = turnosDel(d), fer = feriado(d), cerrado = !hz.dias.includes(diaSemana(d));
+    ${dias.map(d => { const l = turnosDel(d), fer = feriado(d), cie = cierreDel(d), nts = notasDel(d), cerrado = !hz.dias.includes(diaSemana(d)) || !!cie;
       return `<div class="card" style="padding:6px 14px;${d === hoy() ? 'border:2px solid var(--acento)' : ''}${(cerrado || fer) && !l.length ? ';opacity:.6' : ''}">
         <h2 style="margin:10px 0 4px" data-dia="${d}">${DIAS[diaSemana(d)]} ${dm(d)}${d === hoy() ? ' <span class="pill acento">hoy</span>' : ''}${fer ? ` <span class="pill warn">🇦🇷 ${esc(fer)}</span>` : ''}<span class="sp"></span>
           <span class="chico muted" style="font-weight:700">${l.filter(turnoVivo).length ? l.filter(turnoVivo).length + ' turno' + (l.filter(turnoVivo).length === 1 ? '' : 's') : cerrado ? 'cerrado' : 'libre'}</span><button class="btn chico" data-nuevo="${d}">${ico('plus')}</button></h2>
+        ${nts.length ? `<div class="notas-dia" style="margin:6px 0">${nts.map(n => notaHtml(n, d)).join('')}</div>` : ''}
         <div class="lista">${l.map(t => { const c = DB.get('clientas', t.clienta_id);
           return `<div class="it" data-t="${t.id}" style="min-height:48px;${turnoVivo(t) ? '' : 'opacity:.5'}"><div class="av" style="font-size:12px;width:46px">${t.hora}</div>
             <div class="tx"><b>${esc(c ? c.nombre : 'Clienta borrada')}</b><small>${esc(t.servicio)} · hasta ${finTurno(t)}</small></div><span class="estado-t ${t.estado}">${ESTADOS_T[t.estado]}</span></div>`; }).join('')}</div></div>`; }).join('')}`;
@@ -219,6 +224,7 @@ function agendaSemana(main) {
   $('#agSig').onclick = () => { FECHA_AG = sumarDias(lun, 7); re(); };
   if ($('#agHoy')) $('#agHoy').onclick = () => { FECHA_AG = hoy(); re(); };
   main.onclick = e => {
+    const no = e.target.closest('[data-nota]'); if (no) return editarNota(DB.get('notas', no.dataset.nota), re, no.dataset.nd);
     const t = e.target.closest('[data-t]'); if (t) return verTurno(+t.dataset.t, re);
     const n = e.target.closest('[data-nuevo]'); if (n) return editarTurno({ fecha: n.dataset.nuevo }, re);
     const d = e.target.closest('[data-dia]'); if (d) { FECHA_AG = d.dataset.dia; VISTA_AG = 'dia'; re(); }
@@ -237,12 +243,13 @@ function agendaMes(main) {
       <button class="ib" id="agSig">${ico('flecha')}</button></div>
     ${m1 !== hoy().slice(0, 8) + '01' ? '<div style="text-align:center;margin-bottom:10px"><button class="btn chico" id="agHoy">Ir a este mes</button></div>' : ''}
     <div class="card" style="padding:8px"><div class="mes">${['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'].map(x => `<div class="mes-cab">${x}</div>`).join('')}
-      ${celdas.map(d => { const l = turnosDel(d).filter(turnoVivo), fer = feriado(d), fuera = d.slice(0, 8) !== m1.slice(0, 8);
-        return `<div class="mes-dia ${fuera ? 'fuera' : ''} ${d === hoy() ? 'hoy' : ''} ${fer ? 'fer' : ''} ${!hz.dias.includes(diaSemana(d)) ? 'cerrado' : ''}" data-dia="${d}" ${fer ? `title="${esc(fer)}"` : ''}>
+      ${celdas.map(d => { const l = turnosDel(d).filter(turnoVivo), fer = feriado(d), fuera = d.slice(0, 8) !== m1.slice(0, 8), nts = notasDel(d);
+        return `<div class="mes-dia ${fuera ? 'fuera' : ''} ${d === hoy() ? 'hoy' : ''} ${fer ? 'fer' : ''} ${!hz.dias.includes(diaSemana(d)) || cierreDel(d) ? 'cerrado' : ''}" data-dia="${d}" ${fer ? `title="${esc(fer)}"` : ''}>
           <div class="n">${+d.slice(8)}${fer ? ' <span class="fer-m">feriado</span>' : ''}</div>
-          ${l.slice(0, 3).map(t => `<div class="mes-t ${t.estado}">${t.hora.replace(':00', '')} ${esc((DB.get('clientas', t.clienta_id)?.nombre || '').split(' ')[0])}</div>`).join('')}
-          ${l.length > 3 ? `<div class="mes-mas">+${l.length - 3} más</div>` : ''}</div>`; }).join('')}</div></div>
-    <p class="muted chico" style="text-align:center">Tocá un día para ver los turnos y los horarios libres.</p>`;
+          ${fer ? `<div class="mes-fer">${esc(fer)}</div>` : ''}${nts.slice(0, 2).map(n => notaHtml(n, d, true)).join('')}
+          ${l.slice(0, nts.length ? 2 : 3).map(t => `<div class="mes-t ${t.estado}">${t.hora.replace(':00', '')} ${esc((DB.get('clientas', t.clienta_id)?.nombre || '').split(' ')[0])}</div>`).join('')}
+          ${l.length > (nts.length ? 2 : 3) ? `<div class="mes-mas">+${l.length - (nts.length ? 2 : 3)} más</div>` : ''}</div>`; }).join('')}</div></div>
+    <p class="muted chico" style="text-align:center">Tocá un día para ver los turnos y los horarios libres, o para anotar algo.</p>`;
   const re = () => PANTALLAS.agenda(main);
   enlazarVistas(main);
   $('#agAnt').onclick = () => { FECHA_AG = sumarMeses(m1, -1); re(); };

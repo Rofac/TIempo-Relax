@@ -44,6 +44,8 @@ PANTALLAS.inicio = async (main) => {
     </div>
     <div class="grid g2"><div>
       <div class="card" style="padding:6px 14px"><h2 style="margin:10px 0 4px">${ico('agenda')} Hoy<span class="sp"></span><button class="btn chico" data-ir="agenda">Agenda</button></h2>
+        ${feriado(h) ? `<div class="nota-ag" style="cursor:default">🇦🇷<div class="tx"><b>Feriado: ${esc(feriado(h))}</b></div></div>` : ''}
+        ${notasDel(h).length || notasDel(man).length ? `<div class="notas-dia" style="margin:6px 0">${notasDel(h).map(n => notaHtml(n, h)).join('')}${notasDel(man).map(n => notaHtml(n, man).replace('<b>', '<b><span class="pill">Mañana</span> ')).join('')}</div>` : ''}
         <div class="lista">${pend.map(filaT).join('') || vacio('check', deHoy.length ? '¡Atendiste a todas las de hoy!' : 'Hoy no tenés turnos.')}</div></div>
       <div class="card" style="padding:6px 14px"><h2 style="margin:10px 0 4px">${ico('wa')} Mañana: recordar<span class="sp"></span>${deMan.filter(t => !t.recordado && DB.get('clientas', t.clienta_id)?.telefono).length > 1 ? '<span class="muted chico">tocá el ícono de cada una</span>' : ''}</h2>
         <div class="lista">${deMan.map(t => { const c = DB.get('clientas', t.clienta_id);
@@ -67,6 +69,7 @@ PANTALLAS.inicio = async (main) => {
   if ($('#inGuiaNo')) $('#inGuiaNo').onclick = async () => { await DB.setCfg('guia_oculta', ahora(), true); recargar(); };
   $('#kDeben').onclick = () => { FILTRO_CLI = 'deben'; ir('clientas'); };
   main.onclick = async e => {
+    const no = e.target.closest('[data-nota]'); if (no) return editarNota(DB.get('notas', no.dataset.nota), recargar, no.dataset.nd);
     const b = e.target.closest('[data-cli],[data-t],[data-rec],[data-cum],[data-vol],[data-dep],[data-dcli]'); if (!b) return;
     if (b.dataset.dep) { const c = DB.get('clientas', b.dataset.dep); DB.anotar('Aviso de depilación por WhatsApp', c.nombre); return abrirWa(c.telefono, msgDepi(c)); }
     if (b.dataset.dcli) { TAB_FICHA = 'depi'; return ir('ficha', { id: +b.dataset.dcli }, true); }

@@ -2,7 +2,7 @@
    No hace falta internet. La copia de seguridad es un archivo .json con todo (fotos incluidas). */
 'use strict';
 
-const TABLAS = ['clientas', 'servicios', 'paquetes', 'packs', 'turnos', 'ventas', 'cobranzas', 'ajustes', 'sesiones', 'fotos', 'movimientos', 'actividad'];
+const TABLAS = ['clientas', 'servicios', 'paquetes', 'packs', 'turnos', 'ventas', 'cobranzas', 'ajustes', 'sesiones', 'fotos', 'movimientos', 'actividad', 'notas'];
 
 const CONFIG_INICIAL = {
   nombre: 'Tiempo Relax', direccion: '', telefono: '', instagram: '', logo: '',
@@ -25,13 +25,14 @@ const DB = {
   db: null, t: {}, cfg: {}, soloLectura: false, mensajeBloqueo: '',
   abrir() {
     return new Promise((ok, mal) => {
-      const r = indexedDB.open('rofac_estetica', 1);
+      const r = indexedDB.open('rofac_estetica', 2);      // 2: se agregó "notas" (anotaciones del calendario); los datos no se tocan
       r.onupgradeneeded = () => {
         const d = r.result;
         for (const t of TABLAS) if (!d.objectStoreNames.contains(t)) d.createObjectStore(t, { keyPath: 'id' });
         for (const t of ['config', 'equipo', 'copias']) if (!d.objectStoreNames.contains(t)) d.createObjectStore(t, { keyPath: 'k' });
       };
       r.onerror = () => mal(r.error || new Error('No se pudo abrir la base de datos'));
+      r.onblocked = () => mal(new Error('La app está abierta en otra pestaña con la versión anterior: cerrá las otras pestañas y volvé a abrirla'));
       r.onsuccess = async () => {
         this.db = r.result;
         try {
