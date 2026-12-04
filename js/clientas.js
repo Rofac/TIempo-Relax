@@ -105,7 +105,8 @@ PANTALLAS.ficha = async (main, { id }) => {
         <div class="card"><h2>${ico('pack')} Packs<span class="sp"></span><button class="btn chico acento" id="fPack">${ico('plus')} Vender pack</button></h2>${packs.map(p => { const e = estadoPack(p);
           return `<div style="padding:8px 0;border-bottom:1px solid var(--borde);${p.estado !== 'ACTIVO' ? 'opacity:.5' : ''}"><div class="fila"><b class="sp">${esc(p.nombre)}</b><span class="pill ${e.vivo ? 'info' : e.vencido && e.quedan > 0 ? 'mal' : ''}">${p.estado !== 'ACTIVO' ? 'Anulado' : e.quedan <= 0 ? 'Terminado' : e.vencido ? 'Vencido' : `Quedan ${e.quedan}`}</span></div>
             <div class="pack-barra">${[...Array(p.sesiones)].map((_, i) => `<i class="${i < e.usadas ? 'u' : ''}"></i>`).join('')}</div>
-            <small class="muted">${e.usadas} de ${p.sesiones} usadas · comprado ${dmy(p.fecha)}${p.vence ? ' · vence ' + dmy(p.vence) : ''}</small></div>`; }).join('') || '<p class="muted" style="margin:0">No compró packs</p>'}</div></div>
+            <small class="muted">${e.usadas} de ${p.sesiones} usadas · comprado ${dmy(p.fecha)}${p.vence ? ' · vence ' + dmy(p.vence) : ' · no vence'}</small>
+            ${p.estado === 'ACTIVO' && e.quedan > 0 ? `<button class="btn chico" data-pkv="${p.id}" style="margin-top:6px">${ico('lapiz')} ${e.vencido ? 'Vencido: cambiar vencimiento' : 'Cambiar vencimiento'}</button>` : ''}</div>`; }).join('') || '<p class="muted" style="margin:0">No compró packs</p>'}</div></div>
       <div><div class="card" style="padding:6px 14px"><h2 style="margin:10px 0 4px">${ico('reloj')} Historial de turnos</h2><div class="lista">${turnos.filter(t => !proximos.includes(t)).slice(0, 30).map(t => `<div class="it" data-t="${t.id}"><div class="tx"><b>${dmy(t.fecha)} · ${esc(t.servicio)}</b><small>${t.hora}</small></div><span class="estado-t ${t.estado}">${ESTADOS_T[t.estado]}</span></div>`).join('') || vacio('reloj', 'Sin turnos anteriores')}</div></div></div></div>`;
     else if (TAB_FICHA === 'depi') fichaDepi(cont, c, re);
     else if (TAB_FICHA === 'salud') {
@@ -160,6 +161,7 @@ PANTALLAS.ficha = async (main, { id }) => {
   main.onclick = e => {
     const t = e.target.closest('[data-t]'); if (t) verTurno(+t.dataset.t, re);
     if (e.target.closest('#fPack')) venderPack(c.id, re);
+    const pkv = e.target.closest('[data-pkv]'); if (pkv) cambiarVenceUI(DB.get('packs', +pkv.dataset.pkv), re);
   };
   $('#fEd').onclick = () => editarClienta(c, re);
   if ($('#fWa')) $('#fWa').onclick = () => abrirWa(c.telefono, `Hola ${c.nombre.split(' ')[0]}! `);
@@ -171,6 +173,20 @@ PANTALLAS.ficha = async (main, { id }) => {
   };
 };
 
+/* (04/12) cambiar el vencimiento de un pack ya vendido: una fecha o "no vence" */
+function cambiarVenceUI(p, luego) {
+  if (!p) return;
+  const e = estadoPack(p), sug = sumarDias(hoy(), 60);
+  const m = modal(`${ico('pack')} Vencimiento del pack`, `<p style="margin-top:0"><b>${esc(nomClienta(p.clienta_id))}</b> · ${esc(p.nombre)}<br><span class="chico muted">${e.usadas} de ${p.sesiones} usadas · comprado ${dmy(p.fecha)} · ${p.vence ? (e.vencido ? 'venció' : 'vence') + ' el ' + dmy(p.vence) : 'no vence'}</span></p>
+    <div class="campo"><label>Vence el</label><input type="date" id="pvF" value="${p.vence && !e.vencido ? p.vence : sug}"></div>
+    <label class="chk" style="margin-top:10px"><input type="checkbox" id="pvNo" ${p.vence ? '' : 'checked'}> No vence</label>`,
+    `<button class="btn" data-cerrar>Cancelar</button><button class="btn pri" id="pvOk">${ico('check')} Guardar</button>`);
+  const sync = () => { $('#pvF', m).disabled = $('#pvNo', m).checked; }; $('#pvNo', m).onchange = sync; sync();
+  $('#pvOk', m).onclick = async () => { try {
+    const f = $('#pvNo', m).checked ? '' : val('pvF', m);
+    if (!$('#pvNo', m).checked && !f) throw new Error('Elegí la fecha o tildá "No vence"');
+    await cambiarVencePack(p.id, f); m.cerrar(); toast(f ? 'Vence el ' + dmy(f) : 'Ahora no vence'); luego && luego(); } catch (er) { fallo(er); } };
+}
 function venderPack(cid, luego) {
   const pl = DB.donde('paquetes', p => p.activo !== false);
   if (!pl.length) return toast('Primero armá los packs en Configuración > Packs', true);
