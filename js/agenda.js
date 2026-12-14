@@ -29,6 +29,7 @@ const turnosDel = f => DB.donde('turnos', t => t.fecha === f).sort((a, b) => a.h
 
 function mensajeTurno(t, plantilla) {
   const c = DB.get('clientas', t.clienta_id);
+  if (!plantilla && (servEsDepi(t.servicio_id) || esDepi(t.servicio || ''))) plantilla = DB.cfg.msg_turno_depi || CONFIG_INICIAL.msg_turno_depi;   // depilación: mensaje con las recomendaciones
   return (plantilla || DB.cfg.msg_recordatorio || CONFIG_INICIAL.msg_recordatorio).replace(/\{nombre\}/g, c ? c.nombre.split(' ')[0] : '')
     .replace(/\{servicio\}/g, t.servicio).replace(/\{dia\}/g, t.fecha === hoy() ? 'hoy' : t.fecha === sumarDias(hoy(), 1) ? 'mañana ' + fechaLarga(t.fecha).toLowerCase() : fechaLarga(t.fecha).toLowerCase())
     .replace(/\{hora\}/g, t.hora).replace(/\{negocio\}/g, DB.cfg.nombre);
@@ -145,7 +146,7 @@ function editarTurno(t, luego) {
       const nuevo = !t.id, sena = nuevo && $('#et_sena', m).checked, wa = nuevo && $('#et_wa', m).checked;
       const g = await guardarTurno(t.id ? DB.get('turnos', t.id) : {}, d);
       m.cerrar(); toast('Turno guardado'); FECHA_AG = g.fecha; luego && luego();
-      if (wa) abrirWa(c.telefono, mensajeTurno(g, `Hola {nombre}! 🌿 Te reservé el turno de {servicio} para el {dia} a las {hora} en ${DB.cfg.nombre}. ¡Te esperamos!`));
+      if (wa) abrirWa(c.telefono, mensajeTurno(g, servEsDepi(g.servicio_id) || esDepi(g.servicio || '') ? null : `Hola {nombre}! 🌿 Te reservé el turno de {servicio} para el {dia} a las {hora} en ${DB.cfg.nombre}. ¡Te esperamos!`));
       if (sena) cobrarUI(c.id, luego, g);
     } catch (e) { btn.disabled = false; fallo(e); }
   };
